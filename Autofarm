@@ -1,0 +1,437 @@
+--[[
+    MM2 AUTO COIN FARM v1.1 FIX
+    by bypassaifree
+    Исправлен сбор монет + улучшен поиск
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Ждём загрузки персонажа
+repeat task.wait() until LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+local char = LocalPlayer.Character
+local root = char.HumanoidRootPart
+
+-- Создаём GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FarmGUI"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Main Frame
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Parent = ScreenGui
+Main.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+Main.BorderSizePixel = 0
+Main.Position = UDim2.new(0.02, 0, 0.5, -160)
+Main.Size = UDim2.new(0, 260, 0, 320)
+Main.AnchorPoint = Vector2.new(0, 0.5)
+Main.Active = true
+Main.Draggable = true
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 12)
+UICorner.Parent = Main
+
+-- Top bar
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Parent = Main
+TopBar.BackgroundColor3 = Color3.fromRGB(255, 50, 85)
+TopBar.BorderSizePixel = 0
+TopBar.Size = UDim2.new(1, 0, 0, 45)
+
+local TopCorner = Instance.new("UICorner")
+TopCorner.CornerRadius = UDim.new(0, 12)
+TopCorner.Parent = TopBar
+
+local BottomFix = Instance.new("Frame")
+BottomFix.Parent = TopBar
+BottomFix.BackgroundColor3 = Color3.fromRGB(255, 50, 85)
+BottomFix.BorderSizePixel = 0
+BottomFix.Size = UDim2.new(1, 0, 0, 12)
+BottomFix.Position = UDim2.new(0, 0, 1, -12)
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Parent = TopBar
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.new(1, -20, 1, 0)
+Title.Position = UDim2.new(0, 20, 0, 0)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "🎯 MM2 COIN FARM v1.1"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 16
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Status
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Parent = Main
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Position = UDim2.new(0, 15, 0, 60)
+StatusLabel.Size = UDim2.new(1, -30, 0, 25)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.Text = "⏺ Статус: Ожидание..."
+StatusLabel.TextColor3 = Color3.fromRGB(180, 180, 190)
+StatusLabel.TextSize = 13
+StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Coins counter
+local CoinsLabel = Instance.new("TextLabel")
+CoinsLabel.Parent = Main
+CoinsLabel.BackgroundTransparency = 1
+CoinsLabel.Position = UDim2.new(0, 15, 0, 85)
+CoinsLabel.Size = UDim2.new(1, -30, 0, 25)
+CoinsLabel.Font = Enum.Font.Gotham
+CoinsLabel.Text = "🪙 Собрано за сессию: 0"
+CoinsLabel.TextColor3 = Color3.fromRGB(255, 210, 40)
+CoinsLabel.TextSize = 13
+CoinsLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- TPS counter
+local TpsLabel = Instance.new("TextLabel")
+TpsLabel.Parent = Main
+TpsLabel.BackgroundTransparency = 1
+TpsLabel.Position = UDim2.new(0, 15, 0, 108)
+TpsLabel.Size = UDim2.new(1, -30, 0, 20)
+TpsLabel.Font = Enum.Font.Gotham
+TpsLabel.Text = "⚡ Скорость: 0 монет/с"
+TpsLabel.TextColor3 = Color3.fromRGB(160, 160, 175)
+TpsLabel.TextSize = 12
+TpsLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Separator
+local Sep = Instance.new("Frame")
+Sep.Parent = Main
+Sep.BackgroundColor3 = Color3.fromRGB(50, 50, 65)
+Sep.BorderSizePixel = 0
+Sep.Position = UDim2.new(0, 15, 0, 133)
+Sep.Size = UDim2.new(1, -30, 0, 1)
+
+-- Coin range slider
+local RangeLabel = Instance.new("TextLabel")
+RangeLabel.Parent = Main
+RangeLabel.BackgroundTransparency = 1
+RangeLabel.Position = UDim2.new(0, 15, 0, 142)
+RangeLabel.Size = UDim2.new(1, -30, 0, 20)
+RangeLabel.Font = Enum.Font.Gotham
+RangeLabel.Text = "📏 Радиус сбора: 50"
+RangeLabel.TextColor3 = Color3.fromRGB(160, 160, 175)
+RangeLabel.TextSize = 12
+RangeLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local SliderFrame = Instance.new("Frame")
+SliderFrame.Parent = Main
+SliderFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+SliderFrame.BorderSizePixel = 0
+SliderFrame.Position = UDim2.new(0, 15, 0, 165)
+SliderFrame.Size = UDim2.new(1, -30, 0, 6)
+SliderFrame.Active = true
+
+local SliderCorner = Instance.new("UICorner")
+SliderCorner.CornerRadius = UDim.new(0, 3)
+SliderCorner.Parent = SliderFrame
+
+local SliderFill = Instance.new("Frame")
+SliderFill.Parent = SliderFrame
+SliderFill.BackgroundColor3 = Color3.fromRGB(255, 50, 85)
+SliderFill.BorderSizePixel = 0
+SliderFill.Size = UDim2.new(0.5, 0, 1, 0)
+
+local FillCorner = Instance.new("UICorner")
+FillCorner.CornerRadius = UDim.new(0, 3)
+FillCorner.Parent = SliderFill
+
+local SliderKnob = Instance.new("TextButton")
+SliderKnob.Parent = SliderFrame
+SliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+SliderKnob.BorderSizePixel = 0
+SliderKnob.Size = UDim2.new(0, 16, 0, 16)
+SliderKnob.Position = UDim2.new(0.5, -8, 0.5, -8)
+SliderKnob.Text = ""
+SliderKnob.Active = true
+
+local KnobCorner = Instance.new("UICorner")
+KnobCorner.CornerRadius = UDim.new(0, 8)
+KnobCorner.Parent = SliderKnob
+
+local collectRadius = 50
+
+-- Buttons
+local ButtonContainer = Instance.new("Frame")
+ButtonContainer.Parent = Main
+ButtonContainer.BackgroundTransparency = 1
+ButtonContainer.Position = UDim2.new(0, 15, 0, 190)
+ButtonContainer.Size = UDim2.new(1, -30, 0, 40)
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Parent = ButtonContainer
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 85)
+ToggleBtn.BorderSizePixel = 0
+ToggleBtn.Size = UDim2.new(1, 0, 1, 0)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.Text = "▶ ЗАПУСТИТЬ"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.TextSize = 14
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 8)
+ToggleCorner.Parent = ToggleBtn
+
+-- Debug button
+local DebugBtn = Instance.new("TextButton")
+DebugBtn.Parent = Main
+DebugBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+DebugBtn.BorderSizePixel = 0
+DebugBtn.Position = UDim2.new(0, 15, 0, 238)
+DebugBtn.Size = UDim2.new(1, -30, 0, 32)
+DebugBtn.Font = Enum.Font.Gotham
+DebugBtn.Text = "🔍 СКАНИРОВАТЬ МОНЕТЫ"
+DebugBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+DebugBtn.TextSize = 12
+
+local DebugCorner = Instance.new("UICorner")
+DebugCorner.CornerRadius = UDim.new(0, 8)
+DebugCorner.Parent = DebugBtn
+
+-- Info
+local InfoLabel = Instance.new("TextLabel")
+InfoLabel.Parent = Main
+InfoLabel.BackgroundTransparency = 1
+InfoLabel.Position = UDim2.new(0, 15, 0, 278)
+InfoLabel.Size = UDim2.new(1, -30, 0, 35)
+InfoLabel.Font = Enum.Font.Gotham
+InfoLabel.Text = "💡 v1.1: Улучшен поиск монет"
+InfoLabel.TextColor3 = Color3.fromRGB(120, 120, 135)
+InfoLabel.TextSize = 11
+InfoLabel.TextWrapped = true
+InfoLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Слайдер логика
+local function updateSlider(percent)
+    SliderFill.Size = UDim2.new(percent, 0, 1, 0)
+    SliderKnob.Position = UDim2.new(percent, -8, 0.5, -8)
+    collectRadius = math.floor(10 + percent * 190)
+    RangeLabel.Text = "📏 Радиус сбора: " .. collectRadius
+end
+
+local function handleSliderInput(input)
+    local mousePos = UserInputService:GetMouseLocation()
+    local sliderAbsPos = SliderFrame.AbsolutePosition
+    local sliderAbsSize = SliderFrame.AbsoluteSize
+    local relativeX = math.clamp(mousePos.X - sliderAbsPos.X, 0, sliderAbsSize.X)
+    local percent = relativeX / sliderAbsSize.X
+    updateSlider(percent)
+end
+
+SliderKnob.MouseButton1Down:Connect(function()
+    local connection
+    connection = UserInputService.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            handleSliderInput(input)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            connection:Disconnect()
+        end
+    end)
+end)
+
+SliderFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        handleSliderInput(input)
+    end
+end)
+
+-- ============ СИСТЕМА СБОРА МОНЕТ ============
+local isFarming = false
+local coinsCollected = 0
+local lastCoinCount = 0
+local tpsUpdateTimer = 0
+local farmConnection
+
+-- Функция сканирования всех возможных монет
+local function findAllCoins()
+    local found = {}
+    
+    -- Способ 1: Ищем по имени в Workspace
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and obj.Transparency < 0.6 then
+            local name = obj.Name:lower()
+            local parentName = obj.Parent and obj.Parent.Name:lower() or ""
+            
+            -- Разные вариации названий монет
+            if name:find("coin") 
+                or parentName:find("coin") 
+                or name:find("collect") 
+                or parentName:find("collect")
+                or name:find("currency")
+                or parentName:find("currency")
+                or name == "gem"
+                or parentName == "gem"
+                or (name:find("round") and obj.Material == Enum.Material.Neon)
+                or (obj.BrickColor == BrickColor.new("Bright yellow") or obj.BrickColor == BrickColor.new("New Yeller"))
+            then
+                table.insert(found, obj)
+            end
+        end
+    end
+    
+    -- Способ 2: Если ничего не нашли — ищем все мелкие яркие объекты
+    if #found == 0 then
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") 
+                and obj.Transparency < 0.5 
+                and obj.Size.Magnitude < 4 
+                and obj.Size.Magnitude > 0.1 then
+                
+                local color = obj.Color
+                -- Жёлтые/золотые объекты
+                if (color.R > 200 and color.G > 150 and color.B < 100) 
+                    or (obj.Material == Enum.Material.Neon and color.R > 200 and color.G > 200) then
+                    table.insert(found, obj)
+                end
+            end
+        end
+    end
+    
+    return found
+end
+
+-- Сбор одной монеты
+local function collectCoin(coin)
+    if not coin or not coin.Parent then return false end
+    if not LocalPlayer.Character then return false end
+    
+    local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return false end
+    
+    -- Сохраняем оригинальную позицию
+    local originalPos = root.CFrame
+    
+    -- Телепорт к монете
+    root.CFrame = CFrame.new(coin.Position + Vector3.new(0, 3, 0))
+    task.wait(0.05)
+    
+    -- Возвращаемся
+    root.CFrame = originalPos
+    
+    return true
+end
+
+-- Основной цикл фарма
+local function farmLoop()
+    if not isFarming then return end
+    
+    local char = LocalPlayer.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    
+    local coins = findAllCoins()
+    local rootPos = root.Position
+    
+    for _, coin in ipairs(coins) do
+        if not isFarming then break end
+        if coin and coin.Parent then
+            local dist = (coin.Position - rootPos).Magnitude
+            if dist <= collectRadius then
+                collectCoin(coin)
+                coinsCollected = coinsCollected + 1
+                CoinsLabel.Text = "🪙 Собрано за сессию: " .. coinsCollected
+                task.wait(0.01) -- маленькая задержка между сборами
+            end
+        end
+    end
+end
+
+-- TPS счётчик
+local function updateTPS(dt)
+    tpsUpdateTimer = tpsUpdateTimer + dt
+    if tpsUpdateTimer >= 1 then
+        local tps = coinsCollected - lastCoinCount
+        TpsLabel.Text = "⚡ Скорость: " .. tps .. " монет/с"
+        lastCoinCount = coinsCollected
+        tpsUpdateTimer = 0
+    end
+end
+
+-- Кнопка Запуск/Стоп
+ToggleBtn.MouseButton1Click:Connect(function()
+    isFarming = not isFarming
+    if isFarming then
+        ToggleBtn.Text = "⏸ ОСТАНОВИТЬ"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(255, 130, 50)
+        StatusLabel.Text = "⏺ Статус: Фармлю 🟢"
+        StatusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+        
+        farmConnection = RunService.Heartbeat:Connect(function(dt)
+            updateTPS(dt)
+            farmLoop()
+        end)
+    else
+        ToggleBtn.Text = "▶ ЗАПУСТИТЬ"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 85)
+        StatusLabel.Text = "⏺ Статус: Остановлен 🔴"
+        StatusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+        TpsLabel.Text = "⚡ Скорость: 0 монет/с"
+        
+        if farmConnection then
+            farmConnection:Disconnect()
+            farmConnection = nil
+        end
+    end
+end)
+
+-- Кнопка сканирования (дебаг)
+DebugBtn.MouseButton1Click:Connect(function()
+    local coins = findAllCoins()
+    if #coins > 0 then
+        StatusLabel.Text = "🔍 Найдено: " .. #coins .. " объектов"
+        StatusLabel.TextColor3 = Color3.fromRGB(100, 255, 200)
+        
+        -- Подсвечиваем первые 5 для проверки
+        for i, coin in ipairs(coins) do
+            if i <= 5 then
+                coin.Highlight.Enabled = true
+                task.delay(2, function()
+                    if coin and coin.Parent then
+                        coin.Highlight.Enabled = false
+                    end
+                end)
+            end
+        end
+        
+        print("[Farm] Найденные монеты:")
+        for i, coin in ipairs(coins) do
+            if i <= 10 then
+                print("  ", i, ":", coin:GetFullName(), "| Size:", coin.Size, "| Color:", coin.Color)
+            end
+        end
+    else
+        StatusLabel.Text = "❌ Монеты не найдены!"
+        StatusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+        print("[Farm] Монеты НЕ найдены! Нужна отладка.")
+        print("[Farm] Попробуй ввести в консоль: for _,v in pairs(workspace:GetDescendants()) do if v:IsA('BasePart') then print(v:GetFullName(), v.Color, v.Size) end end")
+    end
+end)
+
+-- Обработка респавна
+LocalPlayer.CharacterAdded:Connect(function(newChar)
+    task.wait(0.5)
+    char = newChar
+    root = newChar:FindFirstChild("HumanoidRootPart")
+    if isFarming then
+        StatusLabel.Text = "⏺ Статус: Фармлю 🟢"
+        StatusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+    end
+end)
+
+print("✅ [MM2 Farm v1.1] Загружен! by bypassaifree")
+print("📋 Команды: нажми 'СКАНИРОВАТЬ МОНЕТЫ' чтобы найти объекты")
+print("💡 Если монеты не находятся — скинь мне что показывает сканер")
